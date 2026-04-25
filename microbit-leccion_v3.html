@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>micro:bit – Programación y Radio</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --accent1: #00e5ff;
+    --accent2: #ff6b6b;
+    --accent3: #a78bfa;
+    --accent4: #34d399;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: #1e3a5f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(0,229,255,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(167,139,250,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(52,211,153,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent3));
+    width: 0%;
+    z-index: 100;
+    transition: width 0.3s ease;
+  }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 2rem 1.5rem 0;
+    text-align: center;
+  }
+
+  .chip {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(167,139,250,0.15));
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 100px;
+    padding: 0.4rem 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent1);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    animation: fadeDown 0.6s ease forwards;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    animation: fadeDown 0.7s ease forwards;
+  }
+
+  h1 span.bit { color: var(--accent1); }
+  h1 span.micro { color: var(--accent3); }
+
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    animation: fadeDown 0.8s ease forwards;
+  }
+
+  /* Nav pills */
+  .nav-pills {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 1.8rem 1rem 0;
+    position: relative;
+    z-index: 10;
+    animation: fadeDown 0.9s ease forwards;
+  }
+
+  .nav-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.5rem 1.2rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    color: var(--muted);
+  }
+  .nav-pill:hover, .nav-pill.active {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    background: rgba(0,229,255,0.08);
+    transform: translateY(-2px);
+  }
+
+  /* Main layout */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.2rem 4rem;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    animation: sectionIn 0.4s ease forwards;
+  }
+  .section.active { display: block; }
+
+  @keyframes sectionIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Section header */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.8rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+  }
+
+  .icon-blue  { background: rgba(0,229,255,0.12); border: 1px solid rgba(0,229,255,0.3); }
+  .icon-purple{ background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.3); }
+  .icon-green { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); }
+  .icon-red   { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.3); }
+
+  .section-header h2 {
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.2rem;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .card:hover {
+    border-color: rgba(0,229,255,0.2);
+    transform: translateY(-2px);
+  }
+
+  .card h3 {
+    font-size: 1rem;
+    font-weight: 800;
+    margin-bottom: 0.6rem;
+    color: var(--accent1);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .card p { color: #94a3b8; line-height: 1.7; font-size: 0.95rem; }
+
+  /* Feature grid */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    text-align: center;
+    transition: all 0.25s;
+  }
+  .feature-card:hover {
+    border-color: var(--accent3);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(167,139,250,0.1);
+  }
+  .feature-card .feat-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .feature-card .feat-name { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+  .feature-card .feat-desc { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+  /* Steps */
+  .steps { counter-reset: step; }
+  .step {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    align-items: flex-start;
+  }
+  .step-num {
+    counter-increment: step;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    color: var(--bg);
+  }
+  .step-content { flex: 1; }
+  .step-content strong { display: block; font-weight: 700; color: var(--text); margin-bottom: 0.2rem; }
+  .step-content span { font-size: 0.9rem; color: #94a3b8; }
+
+  /* Question card / quiz */
+  .question-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .question-box .q-text {
+    font-weight: 700;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .options { display: flex; flex-direction: column; gap: 0.5rem; }
+  .option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    color: var(--text);
+    text-align: left;
+  }
+  .option:hover:not(.correct):not(.wrong) {
+    border-color: var(--accent3);
+    background: rgba(167,139,250,0.08);
+  }
+  .option.correct { border-color: var(--accent4); background: rgba(52,211,153,0.1); color: var(--accent4); }
+  .option.wrong   { border-color: var(--accent2); background: rgba(255,107,107,0.1); color: var(--accent2); }
+  .feedback {
+    margin-top: 0.8rem;
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok  { background: rgba(52,211,153,0.12); color: var(--accent4); }
+  .feedback.err { background: rgba(255,107,107,0.12); color: var(--accent2); }
+
+  /* Radio animation */
+  .radio-demo {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.2rem;
+    text-align: center;
+  }
+  .radio-demo h3 {
+    font-weight: 800; margin-bottom: 1.2rem; color: var(--accent1);
+    font-family: 'Space Mono', monospace; font-size: 0.85rem;
+  }
+  .devices {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .device {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    min-width: 120px;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+  .device.sending { border-color: var(--accent1); box-shadow: 0 0 20px rgba(0,229,255,0.2); }
+  .device.receiving { border-color: var(--accent4); box-shadow: 0 0 20px rgba(52,211,153,0.2); }
+  .device .d-icon { font-size: 2rem; }
+  .device .d-label { font-weight: 700; font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+  .device .d-status { font-size: 0.75rem; margin-top: 0.2rem; height: 16px; font-weight: 700; }
+  .sending .d-status { color: var(--accent1); }
+  .receiving .d-status { color: var(--accent4); }
+
+  .signal-wave {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .wave-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent1);
+    opacity: 0;
+  }
+  .wave-dot.active {
+    animation: wavePulse 1s ease-in-out infinite;
+  }
+  .wave-dot:nth-child(2) { animation-delay: 0.15s; }
+  .wave-dot:nth-child(3) { animation-delay: 0.3s; }
+  .wave-dot:nth-child(4) { animation-delay: 0.45s; }
+  .wave-dot:nth-child(5) { animation-delay: 0.6s; }
+
+  @keyframes wavePulse {
+    0%,100% { opacity: 0.1; transform: scale(0.7); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  .send-btn {
+    margin-top: 1.2rem;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    border: none;
+    border-radius: 10px;
+    padding: 0.7rem 2rem;
+    color: var(--bg);
+    font-weight: 900;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .send-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,229,255,0.3); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Code block */
+  .code-block {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 12px;
+    padding: 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    color: #e6edf3;
+    margin-top: 0.8rem;
+    overflow-x: auto;
+    line-height: 1.8;
+  }
+  .code-block .kw { color: #ff7b72; }
+  .code-block .fn { color: #79c0ff; }
+  .code-block .str { color: #a5d6ff; }
+  .code-block .num { color: #79c0ff; }
+  .code-block .cmt { color: #8b949e; font-style: italic; }
+
+  /* Glossary */
+  .glossary-term {
+    background: var(--card);
+    border-left: 3px solid var(--accent3);
+    border-radius: 0 12px 12px 0;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.8rem;
+  }
+  .glossary-term .term { font-weight: 900; color: var(--accent3); font-size: 1rem; }
+  .glossary-term .def  { color: #94a3b8; font-size: 0.9rem; margin-top: 0.3rem; line-height: 1.6; }
+
+  /* Self eval */
+  .eval-question {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.3rem;
+    margin-bottom: 1rem;
+  }
+  .eval-question .eq-text { font-weight: 700; margin-bottom: 0.8rem; }
+  .eval-options { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .eval-opt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+  }
+  .eval-opt:hover { border-color: var(--accent4); color: var(--accent4); background: rgba(52,211,153,0.08); }
+  .eval-opt.selected { border-color: var(--accent4); color: var(--accent4); background: rgba(52,211,153,0.1); }
+
+  /* Badge */
+  .badge-container {
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem 0;
+  }
+  .badge {
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    border-radius: 50%;
+    width: 100px; height: 100px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 2.5rem;
+    box-shadow: 0 0 40px rgba(0,229,255,0.3);
+    animation: badgePulse 2s ease-in-out infinite;
+    display: none;
+  }
+  .badge.show { display: flex; }
+  @keyframes badgePulse {
+    0%,100% { box-shadow: 0 0 30px rgba(0,229,255,0.3); }
+    50% { box-shadow: 0 0 60px rgba(0,229,255,0.6); }
+  }
+
+  /* Highlight box */
+  .highlight {
+    background: linear-gradient(135deg, rgba(0,229,255,0.06), rgba(167,139,250,0.06));
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 14px;
+    padding: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+  .highlight p { color: #94a3b8; font-size: 0.95rem; line-height: 1.7; }
+  .highlight strong { color: var(--accent1); }
+
+  /* Score bar */
+  .score-display {
+    text-align: center;
+    padding: 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .score-display span { color: var(--accent1); font-size: 1.2rem; font-weight: 700; }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* LED grid */
+  .led-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    width: 130px;
+    margin: 0 auto;
+  }
+  .led {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #1a2235;
+    border: 1px solid #2a3a55;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .led.on {
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+  .led.on.green {
+    background: var(--accent4);
+    box-shadow: 0 0 8px var(--accent4);
+  }
+
+  /* Micro:bit visual */
+  .microbit-visual {
+    background: #1e2a3a;
+    border: 2px solid #2a3a55;
+    border-radius: 18px;
+    padding: 1rem;
+    display: inline-block;
+    text-align: center;
+  }
+  .mb-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.8rem;
+    gap: 0.5rem;
+  }
+  .mb-btn {
+    background: #2a3a55;
+    border: none;
+    border-radius: 6px;
+    padding: 0.4rem 1rem;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex: 1;
+  }
+  .mb-btn:hover { background: var(--accent1); color: var(--bg); transform: scale(1.05); }
+  .mb-btn:active { transform: scale(0.95); }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    background: rgba(167,139,250,0.12);
+    border: 1px solid rgba(167,139,250,0.3);
+    color: var(--accent3);
+    border-radius: 100px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-right: 0.3rem;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .feature-grid { grid-template-columns: 1fr 1fr; }
+    .devices { gap: 0.5rem; }
+  }
+
+  .msg-bubble {
+    display: none;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid var(--accent1);
+    border-radius: 12px;
+    padding: 0.5rem 1rem;
+    color: var(--accent1);
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-top: 0.6rem;
+    animation: fadeDown 0.3s ease;
+  }
+  .msg-bubble.show { display: inline-block; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<header>
+  <div class="chip">📡 Grado 9 · Tecnología e Informática · Sesión 2</div>
+  <h1><span class="micro">micro</span><span class="bit">:bit</span> & Programación</h1>
+  <p class="subtitle">Condicionales avanzados, Temperatura e Inicio de Radio</p>
+</header>
+
+<nav class="nav-pills">
+  <button class="nav-pill active" onclick="showSection('intro')">🏠 Intro</button>
+  <button class="nav-pill" onclick="showSection('microbit')">🔌 micro:bit</button>
+  <button class="nav-pill" onclick="showSection('condicionales')">🧠 Condicionales</button>
+  <button class="nav-pill" onclick="showSection('radio')">📡 Radio Teoría</button>
+  <button class="nav-pill" onclick="showSection('practica-radio')">🛠️ Radio Práctica</button>
+  <button class="nav-pill" onclick="showSection('quiz')">❓ Quiz</button>
+  <button class="nav-pill" onclick="showSection('cierre')">✅ Cierre</button>
+</nav>
+
+<main>
+
+  <!-- INTRO -->
+  <div class="section active" id="intro">
+    <div class="section-header">
+      <div class="section-icon icon-blue">🚀</div>
+      <div>
+        <h2>¡Bienvenidos a la sesión!</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Activemos lo que ya sabemos</p>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>En la sesión anterior trabajamos con <strong>PSeInt</strong>, <strong>MakeCode</strong> y los condicionales. Llegamos hasta el ejercicio del semáforo de Juanito. Hoy vamos a <strong>continuar desde ahí</strong>: un ejercicio nuevo de condicionales y luego ¡arrancamos con Radio!</p>
+    </div>
+
+    <div class="card">
+      <h3>✅ ¿Qué ya trabajamos?</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin:0.4rem 0 0.9rem;">Haz clic en cada punto para confirmar que lo recuerdas</p>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step" onclick="toggleAnswer(this)" style="cursor:pointer;">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <strong>Ejercicio 1 – Botones A y B</strong>
+            <span class="q-answer" style="display:none;">Si se presiona A → cara feliz. Si se presiona B → cara triste. Condicional simple con botones.</span>
+          </div>
+        </div>
+        <div class="step" onclick="toggleAnswer(this)" style="cursor:pointer;">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <strong>Ejercicio 2 – Número aleatorio</strong>
+            <span class="q-answer" style="display:none;">Se genera un número entre 1 y 10. Si es mayor que 5 → cara feliz. Si no → cara triste. Condicional con operador de comparación.</span>
+          </div>
+        </div>
+        <div class="step" onclick="toggleAnswer(this)" style="cursor:pointer;">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <strong>Ejercicio 3 – El semáforo de Juanito</strong>
+            <span class="q-answer" style="display:none;">Variable color con valores 1, 2 o 3. Tres condicionales independientes que muestran CRUCE, ESPERA o ALTO según el valor.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Plan de hoy</h3>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step"><div class="step-num">A</div><div class="step-content"><strong>Ejercicio 4 – Temperatura</strong><span>Nuevo ejercicio de condicionales: frío o calor según la temperatura leída.</span></div></div>
+        <div class="step"><div class="step-num">B</div><div class="step-content"><strong>Inicio de Radio</strong><span>Concepto de emisor, receptor y grupo. Primer ejercicio práctico.</span></div></div>
+      </div>
+      <div style="margin-top:1rem;">
+        <span class="tag">Condicionales</span>
+        <span class="tag">Temperatura</span>
+        <span class="tag">MakeCode</span>
+        <span class="tag">Radio</span>
+        <span class="tag">Emisor / Receptor</span>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('microbit')">Siguiente: Conoce la micro:bit →</button>
+    </div>
+  </div>
+
+  <!-- MICROBIT -->
+  <div class="section" id="microbit">
+    <div class="section-header">
+      <div class="section-icon icon-purple">🔌</div>
+      <div>
+        <h2>La BBC micro:bit</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Una pequeña tarjeta con grandes poderes</p>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>La <strong>BBC micro:bit</strong> es una pequeña tarjeta programable diseñada para aprender programación y electrónica. Funciona como un pequeño computador que puede <strong>recibir instrucciones, ejecutar acciones y comunicarse</strong> con otros dispositivos.</p>
+    </div>
+
+    <!-- Interactive LED demo -->
+    <div class="card" style="text-align:center;">
+      <h3>🎮 Simula los botones A y B</h3>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1rem;">Haz clic en los botones para ver la pantalla LED reaccionar</p>
+      <div class="microbit-visual">
+        <div class="led-grid" id="ledGrid">
+          <!-- 25 LEDs -->
+          <div class="led" id="l0"></div><div class="led" id="l1"></div><div class="led" id="l2"></div><div class="led" id="l3"></div><div class="led" id="l4"></div>
+          <div class="led" id="l5"></div><div class="led" id="l6"></div><div class="led" id="l7"></div><div class="led" id="l8"></div><div class="led" id="l9"></div>
+          <div class="led" id="l10"></div><div class="led" id="l11"></div><div class="led" id="l12"></div><div class="led" id="l13"></div><div class="led" id="l14"></div>
+          <div class="led" id="l15"></div><div class="led" id="l16"></div><div class="led" id="l17"></div><div class="led" id="l18"></div><div class="led" id="l19"></div>
+          <div class="led" id="l20"></div><div class="led" id="l21"></div><div class="led" id="l22"></div><div class="led" id="l23"></div><div class="led" id="l24"></div>
+        </div>
+        <div class="mb-buttons">
+          <button class="mb-btn" onclick="showFace('happy')">Botón A 😊</button>
+          <button class="mb-btn" onclick="showFace('sad')">Botón B 😢</button>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:0.8rem;margin-top:0.8rem;">Esto simula el <strong>Ejercicio 1</strong> de MakeCode</p>
+    </div>
+
+    <p style="font-weight:800;font-size:1rem;margin-bottom:0.8rem;color:var(--text);">⚡ Características principales</p>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="feat-icon">💡</div><div class="feat-name">Pantalla LED</div><div class="feat-desc">Matriz de 5×5 luces programables</div></div>
+      <div class="feature-card"><div class="feat-icon">🔘</div><div class="feat-name">Botones A y B</div><div class="feat-desc">Entradas de usuario físicas</div></div>
+      <div class="feature-card"><div class="feat-icon">📐</div><div class="feat-name">Acelerómetro</div><div class="feat-desc">Detecta movimiento y orientación</div></div>
+      <div class="feature-card"><div class="feat-icon">📡</div><div class="feat-name">Radio</div><div class="feat-desc">Comunicación inalámbrica</div></div>
+      <div class="feature-card"><div class="feat-icon">🔗</div><div class="feat-name">Conectores</div><div class="feat-desc">Se conecta a otros dispositivos</div></div>
+      <div class="feature-card"><div class="feat-icon">🖥️</div><div class="feat-name">MakeCode</div><div class="feat-desc">Se programa visualmente en bloques</div></div>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ ¿Cómo funciona?</h3>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><strong>Escribes instrucciones</strong><span>en Microsoft MakeCode usando bloques de programación visual.</span></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><strong>Se convierten en programa</strong><span>MakeCode traduce los bloques a código que la micro:bit entiende.</span></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><strong>El programa se ejecuta</strong><span>La micro:bit muestra imágenes, detecta movimiento o envía mensajes.</span></div></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('condicionales')">Siguiente: Condicionales →</button>
+    </div>
+  </div>
+
+  <!-- CONDICIONALES -->
+  <div class="section" id="condicionales">
+    <div class="section-header">
+      <div class="section-icon icon-green">🧠</div>
+      <div>
+        <h2>Condicionales en MakeCode</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">De PSeInt a bloques visuales</p>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>Los mismos conceptos que usaste en <strong>PSeInt</strong> ahora los vas a aplicar en <strong>programación por bloques</strong> para controlar un dispositivo real.</p>
+    </div>
+
+    <div class="card">
+      <h3>📝 Ejercicio 1 – Botones</h3>
+      <p>Programa la micro:bit para:</p>
+      <ul style="margin-top:0.6rem;padding-left:1.2rem;color:#94a3b8;line-height:2;font-size:0.95rem;">
+        <li>Si se presiona <strong>Botón A</strong> → mostrar 😊 cara feliz</li>
+        <li>Si se presiona <strong>Botón B</strong> → mostrar 😢 cara triste</li>
+      </ul>
+      <div class="code-block">
+<span class="cmt">// Pseudocódigo equivalente en PSeInt:</span>
+<span class="kw">si</span> boton_A_presionado <span class="kw">entonces</span>
+  <span class="fn">mostrar</span>(<span class="str">"cara_feliz"</span>)
+<span class="kw">sino</span>
+  <span class="fn">mostrar</span>(<span class="str">"cara_triste"</span>)
+<span class="kw">fin_si</span>
+      </div>
+      <p style="margin-top:0.8rem;font-size:0.88rem;color:var(--muted);">🔍 Reflexiona: ¿Cuál es la condición que se evalúa? ¿Qué acción se ejecuta si se cumple?</p>
+    </div>
+
+    <div class="card">
+      <h3>📝 Ejercicio 2 – Operadores de comparación</h3>
+      <p>Se genera un <strong>número aleatorio entre 1 y 10</strong>. Programa:</p>
+      <ul style="margin-top:0.6rem;padding-left:1.2rem;color:#94a3b8;line-height:2;font-size:0.95rem;">
+        <li>Si el número es <strong>mayor que 5</strong> → mostrar 😊</li>
+        <li>Si el número es <strong>menor o igual a 5</strong> → mostrar 😢</li>
+      </ul>
+      <div class="code-block">
+<span class="cmt">// Pseudocódigo equivalente:</span>
+<span class="kw">variable</span> numero = <span class="fn">aleatorio</span>(<span class="num">1</span>, <span class="num">10</span>)
+
+<span class="kw">si</span> numero &gt; <span class="num">5</span> <span class="kw">entonces</span>
+  <span class="fn">mostrar</span>(<span class="str">"cara_feliz"</span>)
+<span class="kw">sino</span>
+  <span class="fn">mostrar</span>(<span class="str">"cara_triste"</span>)
+<span class="kw">fin_si</span>
+      </div>
+    </div>
+
+    <!-- Interactive random number demo -->
+    <div class="card" style="text-align:center;">
+      <h3>🎲 Prueba el ejercicio 2</h3>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1rem;">Genera un número aleatorio y observa qué cara aparece</p>
+      <div id="randomResult" style="font-size:3rem;min-height:60px;display:flex;align-items:center;justify-content:center;gap:1rem;">
+        <span id="randomNum" style="font-family:'Space Mono',monospace;font-size:2rem;color:var(--accent1);">?</span>
+        <span id="randomFace">🤔</span>
+      </div>
+      <p id="randomExplain" style="color:var(--muted);font-size:0.85rem;margin:0.5rem 0 1rem;"></p>
+      <button class="send-btn" onclick="randomDemo()">🎲 Generar número</button>
+    </div>
+
+    <!-- ACTIVIDAD SEMÁFORO -->
+    <div class="card" style="border-color:rgba(255,200,0,0.3);">
+      <h3 style="color:#fbbf24;">🚦 Actividad 3 – El semáforo de Juanito</h3>
+      <div class="highlight" style="margin-top:0.8rem;">
+        <p><strong>📖 Contexto:</strong> Juanito va camino al colegio y llega a un semáforo peatonal. Sin embargo, <strong>no sabe si debe cruzar la calle o esperar</strong>. Ayuda a Juanito a tomar la decisión correcta según el color del semáforo.</p>
+      </div>
+    </div>
+
+    <!-- PSEUDOCÓDIGO -->
+    <div class="card">
+      <h3>📝 Paso 1 – Seudocódigo (estilo PSeInt)</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:0.5rem;">Antes de programar, escribimos el algoritmo. En micro:bit usamos <strong>números</strong> para representar cada color:</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+        <span style="background:rgba(239,68,68,0.15);border:1px solid #ef4444;border-radius:8px;padding:0.3rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.78rem;color:#ff6b6b;">3 = 🔴 rojo</span>
+        <span style="background:rgba(234,179,8,0.15);border:1px solid #eab308;border-radius:8px;padding:0.3rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.78rem;color:#fbbf24;">2 = 🟡 amarillo</span>
+        <span style="background:rgba(34,197,94,0.15);border:1px solid #22c55e;border-radius:8px;padding:0.3rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.78rem;color:#34d399;">1 = 🟢 verde</span>
+      </div>
+      <div class="code-block">
+<span class="kw">Algoritmo</span> SemaforoPeatonal
+
+  <span class="kw">Definir</span> color <span class="kw">Como</span> Entero
+
+  <span class="fn">Escribir</span> <span class="str">"¿Cuál es el color del semáforo? (3=rojo / 2=amarillo / 1=verde)"</span>
+  <span class="fn">Leer</span> color
+
+  <span class="kw">Si</span> color == <span class="num">3</span> <span class="kw">Entonces</span>
+    <span class="fn">Escribir</span> <span class="str">"¡Detente! El semáforo está en rojo."</span>
+  <span class="kw">FinSi</span>
+
+  <span class="kw">Si</span> color == <span class="num">2</span> <span class="kw">Entonces</span>
+    <span class="fn">Escribir</span> <span class="str">"Precaución: espera, el semáforo está cambiando."</span>
+  <span class="kw">FinSi</span>
+
+  <span class="kw">Si</span> color == <span class="num">1</span> <span class="kw">Entonces</span>
+    <span class="fn">Escribir</span> <span class="str">"¡Puedes cruzar, Juanito!"</span>
+  <span class="kw">FinSi</span>
+
+<span class="kw">FinAlgoritmo</span>
+      </div>
+      <p style="margin-top:0.8rem;font-size:0.88rem;color:var(--muted);">🔍 <strong>Observa:</strong> Aquí usamos <strong>números enteros</strong> en lugar de texto para identificar cada color, igual que en micro:bit. Son <strong>tres condicionales independientes</strong>, uno por cada valor posible.</p>
+    </div>
+
+    <!-- BLOQUES MICRO:BIT -->
+    <div class="card">
+      <h3>🧩 Paso 2 – Representación en micro:bit (bloques)</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:0.8rem;">Así quedan los bloques en MakeCode, usando números para representar cada color:</p>
+
+      <div style="background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:1.2rem;margin-bottom:1rem;">
+        <!-- Bloque AL INICIAR -->
+        <div style="background:#1e3a5f;border:2px solid #00e5ff;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#00e5ff;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟦 al iniciar</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #00e5ff;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;">
+              <span style="color:#a78bfa;">fijar</span> color ← <span style="color:#ff6b6b;">3</span>
+              <span style="color:#64748b;font-size:0.7rem;display:block;margin-top:0.2rem;">// Cambia aquí para probar: 3 (rojo), 2 (amarillo) o 1 (verde)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque SI rojo -->
+        <div style="background:#3a1a1a;border:2px solid #ff6b6b;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#ff6b6b;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟥 si — color = 3 (rojo)</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #ff6b6b;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;">
+              <span style="color:#34d399;">si</span> color = <span style="color:#ff6b6b;">3</span> <span style="color:#34d399;">entonces</span>
+              <div style="padding-left:1rem;margin-top:0.3rem;color:#e2e8f0;">
+                mostrar cadena <span style="color:#fbbf24;">"ALTO"</span>
+              </div>
+              <span style="color:#34d399;">fin si</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque SI amarillo -->
+        <div style="background:#3a3a1a;border:2px solid #fbbf24;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#fbbf24;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟨 si — color = 2 (amarillo)</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #fbbf24;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;">
+              <span style="color:#34d399;">si</span> color = <span style="color:#fbbf24;">2</span> <span style="color:#34d399;">entonces</span>
+              <div style="padding-left:1rem;margin-top:0.3rem;color:#e2e8f0;">
+                mostrar cadena <span style="color:#fbbf24;">"ESPERA"</span>
+              </div>
+              <span style="color:#34d399;">fin si</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque SI verde -->
+        <div style="background:#1a3a2a;border:2px solid #34d399;border-radius:10px;padding:0.8rem 1rem;">
+          <span style="color:#34d399;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟩 si — color = 1 (verde)</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #34d399;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;">
+              <span style="color:#34d399;">si</span> color = <span style="color:#34d399;">1</span> <span style="color:#34d399;">entonces</span>
+              <div style="padding-left:1rem;margin-top:0.3rem;color:#e2e8f0;">
+                mostrar cadena <span style="color:#fbbf24;">"CRUCE"</span>
+              </div>
+              <span style="color:#34d399;">fin si</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p style="font-size:0.88rem;color:var(--muted);">💡 <strong>Conexión:</strong> En micro:bit las variables solo pueden guardar números, por eso usamos <strong>3, 2 y 1</strong> en lugar de "rojo", "amarillo" y "verde". El seudocódigo se adapta igual: cambia <code style="background:#0d1117;padding:0.1rem 0.4rem;border-radius:4px;">Cadena</code> por <code style="background:#0d1117;padding:0.1rem 0.4rem;border-radius:4px;">Entero</code> y los textos por números.</p>
+    </div>
+
+    <!-- SIMULADOR VISUAL -->
+    <div class="card" style="text-align:center;">
+      <h3>🚦 Paso 3 – Simulador del semáforo</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:1.2rem;">Selecciona el color del semáforo y observa qué debe hacer Juanito</p>
+
+      <!-- Semáforo visual -->
+      <div style="display:flex;justify-content:center;align-items:flex-start;gap:2rem;flex-wrap:wrap;">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div id="trafficLight" style="background:#1a1a1a;border:3px solid #333;border-radius:16px;padding:1rem 0.8rem;width:80px;box-shadow:0 4px 20px rgba(0,0,0,0.5);">
+            <div id="tlRed"    style="width:44px;height:44px;border-radius:50%;background:#3a1a1a;border:2px solid #5a2a2a;margin:0 auto 0.5rem;transition:all 0.4s;"></div>
+            <div id="tlYellow" style="width:44px;height:44px;border-radius:50%;background:#3a3a1a;border:2px solid #5a5a2a;margin:0 auto 0.5rem;transition:all 0.4s;"></div>
+            <div id="tlGreen"  style="width:44px;height:44px;border-radius:50%;background:#1a3a1a;border:2px solid #2a5a2a;margin:0 auto;transition:all 0.4s;"></div>
+          </div>
+          <div style="width:8px;height:40px;background:#444;margin:0 auto;border-radius:0 0 4px 4px;"></div>
+        </div>
+
+        <!-- Panel resultado -->
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:180px;">
+          <div id="juanitoMsg" style="background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:1.2rem 1.5rem;font-size:1rem;font-weight:800;color:var(--muted);min-height:80px;display:flex;align-items:center;justify-content:center;text-align:center;transition:all 0.4s;line-height:1.5;width:100%;">
+            Selecciona un color 👆
+          </div>
+          <div id="juanitoIcon" style="font-size:3rem;margin-top:0.8rem;transition:all 0.4s;">🚶</div>
+        </div>
+      </div>
+
+      <!-- Botones de control -->
+      <div style="display:flex;justify-content:center;gap:0.8rem;margin-top:1.5rem;flex-wrap:wrap;">
+        <button onclick="setTrafficLight('rojo')" style="background:linear-gradient(135deg,#dc2626,#991b1b);border:none;border-radius:10px;padding:0.6rem 1.4rem;color:white;font-weight:900;font-size:0.9rem;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 3px 12px rgba(220,38,38,0.3);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">🔴 Rojo</button>
+        <button onclick="setTrafficLight('amarillo')" style="background:linear-gradient(135deg,#d97706,#92400e);border:none;border-radius:10px;padding:0.6rem 1.4rem;color:white;font-weight:900;font-size:0.9rem;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 3px 12px rgba(217,119,6,0.3);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">🟡 Amarillo</button>
+        <button onclick="setTrafficLight('verde')" style="background:linear-gradient(135deg,#16a34a,#14532d);border:none;border-radius:10px;padding:0.6rem 1.4rem;color:white;font-weight:900;font-size:0.9rem;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 3px 12px rgba(22,163,74,0.3);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">🟢 Verde</button>
+      </div>
+
+      <p style="color:var(--muted);font-size:0.78rem;margin-top:1rem;">El simulador aplica exactamente la misma lógica del seudocódigo y los bloques.</p>
+    </div>
+
+    <!-- REFLEXIÓN -->
+    <div class="card" style="border-color:rgba(167,139,250,0.35);">
+      <h3 style="color:var(--accent3);">💬 Reflexión para los estudiantes</h3>
+      <ul style="padding-left:1.2rem;color:#94a3b8;line-height:2.4;font-size:0.95rem;margin-top:0.6rem;">
+        <li>🔗 ¿En qué parte del seudocódigo se toma la decisión de cruzar o no cruzar?</li>
+        <li>🧩 ¿Cómo se relaciona el bloque <strong>"si / si no si / si no"</strong> con la estructura del seudocódigo?</li>
+        <li>🚦 ¿Qué pasaría si el semáforo tuviera un cuarto color? ¿Cómo modificarías el algoritmo?</li>
+        <li>🌍 ¿Qué otros problemas del mundo real podrías resolver con condicionales de múltiples casos?</li>
+      </ul>
+    </div>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!-- EJERCICIO 4 – TEMPERATURA                  -->
+    <!-- ════════════════════════════════════════════ -->
+    <div class="card" style="border-color:rgba(0,229,255,0.35);margin-top:1.5rem;">
+      <h3 style="color:var(--accent1);">🌡️ Ejercicio 4 – Detector de Temperatura</h3>
+      <div class="highlight" style="margin-top:0.8rem;">
+        <p><strong>📖 Contexto:</strong> La micro:bit tiene un sensor de temperatura integrado. Vamos a programarla para que lea la temperatura y nos diga si hace <strong>frío</strong> o <strong>calor</strong>. Si la temperatura es <strong>mayor o igual a 25°C</strong>, mostrará ☀️. Si es <strong>menor de 25°C</strong>, mostrará 🥶.</p>
+      </div>
+    </div>
+
+    <!-- Pseudocódigo temperatura -->
+    <div class="card">
+      <h3>📝 Paso 1 – Pseudocódigo (estilo PSeInt)</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:0.8rem;">Usamos los <strong>botones como entradas</strong>: A sube la temperatura, B la baja. Después de cada pulsación, el condicional decide qué mostrar:</p>
+      <div class="code-block">
+<span class="kw">Algoritmo</span> DetectorTemperatura
+
+  <span class="kw">Definir</span> temp <span class="kw">Como</span> Entero
+  temp ← <span class="num">0</span>   <span class="cmt">// temperatura inicial</span>
+
+  <span class="cmt">// Cuando se presiona el Botón A → subir</span>
+  <span class="kw">Si</span> boton_A_presionado <span class="kw">Entonces</span>
+    temp ← temp + <span class="num">1</span>
+    <span class="kw">Si</span> temp >= <span class="num">25</span> <span class="kw">Entonces</span>
+      <span class="fn">Escribir</span> <span class="str">"¡Hace calor! ☀️"</span>
+    <span class="kw">SiNo</span>
+      <span class="fn">Escribir</span> <span class="str">"¡Hace frío! 🥶"</span>
+    <span class="kw">FinSi</span>
+    <span class="fn">Escribir</span> temp
+  <span class="kw">FinSi</span>
+
+  <span class="cmt">// Cuando se presiona el Botón B → bajar</span>
+  <span class="kw">Si</span> boton_B_presionado <span class="kw">Entonces</span>
+    temp ← temp - <span class="num">1</span>
+    <span class="kw">Si</span> temp >= <span class="num">25</span> <span class="kw">Entonces</span>
+      <span class="fn">Escribir</span> <span class="str">"¡Hace calor! ☀️"</span>
+    <span class="kw">SiNo</span>
+      <span class="fn">Escribir</span> <span class="str">"¡Hace frío! 🥶"</span>
+    <span class="kw">FinSi</span>
+    <span class="fn">Escribir</span> temp
+  <span class="kw">FinSi</span>
+
+<span class="kw">FinAlgoritmo</span>
+      </div>
+      <p style="margin-top:0.8rem;font-size:0.88rem;color:var(--muted);">🔍 <strong>Observa:</strong> El mismo condicional <code style="background:#0d1117;padding:0.1rem 0.3rem;border-radius:4px;">Si temp ≥ 25</code> aparece en los dos botones. ¿Podrías crear un subproceso para no repetirlo?</p>
+    </div>
+
+    <!-- Bloques temperatura -->
+    <div class="card">
+      <h3>🧩 Paso 2 – Representación en micro:bit (bloques)</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:0.8rem;">Usamos los <strong>botones A y B</strong> para controlar la temperatura manualmente: <strong>A sube</strong>, <strong>B baja</strong>. Luego evaluamos el valor con un condicional.</p>
+
+      <div style="background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:1.2rem;margin-bottom:1rem;">
+
+        <!-- al iniciar -->
+        <div style="background:#1e3a5f;border:2px solid #00e5ff;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#00e5ff;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟦 al iniciar</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #00e5ff;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;">
+              <span style="color:#a78bfa;">fijar</span> temp ← <span style="color:#79c0ff;">0</span>
+              <span style="color:#64748b;font-size:0.7rem;display:block;margin-top:0.2rem;">// La temperatura empieza en 0°C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón A – sumar -->
+        <div style="background:#1a3a2a;border:2px solid #34d399;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#34d399;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🔘 cuando se presione el botón A  →  +1°C</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #34d399;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;margin-bottom:0.4rem;">
+              <span style="color:#a78bfa;">cambiar</span> temp <span style="color:#34d399;">+1</span>
+            </div>
+            <!-- condicional calor -->
+            <div style="background:#3a2a1a;border:2px solid #f97316;border-radius:8px;padding:0.6rem 0.8rem;">
+              <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">si temp ≥ 25 entonces</span>
+              <div style="padding-left:0.8rem;margin-top:0.3rem;">
+                <div style="background:#1a2235;border-radius:6px;padding:0.35rem 0.7rem;font-family:'Space Mono',monospace;font-size:0.74rem;color:#e2e8f0;">
+                  mostrar icono <span style="color:#fbbf24;">☀️</span> &nbsp;<span style="color:#64748b;font-size:0.68rem;">// sol</span>
+                </div>
+              </div>
+              <div style="margin-top:0.3rem;">
+                <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">si no</span>
+              </div>
+              <div style="padding-left:0.8rem;margin-top:0.3rem;">
+                <div style="background:#1a2235;border-radius:6px;padding:0.35rem 0.7rem;font-family:'Space Mono',monospace;font-size:0.74rem;color:#e2e8f0;">
+                  mostrar icono <span style="color:#79c0ff;">❄️</span> &nbsp;<span style="color:#64748b;font-size:0.68rem;">// copo</span>
+                </div>
+              </div>
+              <div style="margin-top:0.3rem;">
+                <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">fin si</span>
+              </div>
+            </div>
+            <div style="background:#1a2235;border-radius:8px;padding:0.4rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;margin-top:0.4rem;">
+              mostrar número <span style="color:#79c0ff;">temp</span>
+              <span style="color:#64748b;font-size:0.68rem;"> // muestra el valor en la pantalla</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón B – restar -->
+        <div style="background:#3a1a1a;border:2px solid #ff6b6b;border-radius:10px;padding:0.8rem 1rem;">
+          <span style="color:#ff6b6b;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🔘 cuando se presione el botón B  →  -1°C</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #ff6b6b;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;margin-bottom:0.4rem;">
+              <span style="color:#a78bfa;">cambiar</span> temp <span style="color:#ff6b6b;">-1</span>
+            </div>
+            <!-- condicional frío -->
+            <div style="background:#3a2a1a;border:2px solid #f97316;border-radius:8px;padding:0.6rem 0.8rem;">
+              <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">si temp ≥ 25 entonces</span>
+              <div style="padding-left:0.8rem;margin-top:0.3rem;">
+                <div style="background:#1a2235;border-radius:6px;padding:0.35rem 0.7rem;font-family:'Space Mono',monospace;font-size:0.74rem;color:#e2e8f0;">
+                  mostrar icono <span style="color:#fbbf24;">☀️</span>
+                </div>
+              </div>
+              <div style="margin-top:0.3rem;">
+                <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">si no</span>
+              </div>
+              <div style="padding-left:0.8rem;margin-top:0.3rem;">
+                <div style="background:#1a2235;border-radius:6px;padding:0.35rem 0.7rem;font-family:'Space Mono',monospace;font-size:0.74rem;color:#e2e8f0;">
+                  mostrar icono <span style="color:#79c0ff;">❄️</span>
+                </div>
+              </div>
+              <div style="margin-top:0.3rem;">
+                <span style="color:#f97316;font-family:'Space Mono',monospace;font-size:0.76rem;font-weight:700;">fin si</span>
+              </div>
+            </div>
+            <div style="background:#1a2235;border-radius:8px;padding:0.4rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;margin-top:0.4rem;">
+              mostrar número <span style="color:#79c0ff;">temp</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <p style="font-size:0.88rem;color:var(--muted);">💡 <strong>Nota:</strong> El mismo condicional se ejecuta tanto al subir como al bajar. Cada vez que cambia la temperatura, la micro:bit decide si mostrar ☀️ o ❄️ y luego muestra el número.</p>
+    </div>
+
+    <!-- Simulador de temperatura con botones -->
+    <div class="card" style="text-align:center;">
+      <h3 style="color:var(--accent1);">🌡️ Paso 3 – Simula los botones A y B</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:1.2rem;">Presiona <strong>A</strong> para subir la temperatura y <strong>B</strong> para bajarla. Observa cómo reacciona la micro:bit.</p>
+
+      <!-- pantalla micro:bit simulada -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:0.8rem;">
+
+        <div style="background:#1e2a3a;border:2px solid #2a3a55;border-radius:18px;padding:1rem 1.4rem;display:inline-block;">
+          <!-- ícono grande -->
+          <div style="font-size:3.5rem;min-height:56px;line-height:1;" id="tempIcon">🤔</div>
+          <!-- valor numérico -->
+          <div style="font-family:'Space Mono',monospace;font-size:2rem;font-weight:700;margin-top:0.4rem;transition:color 0.3s;" id="tempValue">0°C</div>
+          <!-- botones A y B -->
+          <div style="display:flex;justify-content:space-between;margin-top:0.8rem;gap:0.5rem;">
+            <button onclick="tempBtnA()"
+              style="background:#2a3a55;border:none;border-radius:6px;padding:0.5rem 1.2rem;color:#e2e8f0;font-weight:900;font-size:0.85rem;cursor:pointer;flex:1;transition:all 0.15s;font-family:'Nunito',sans-serif;"
+              onmouseover="this.style.background='#34d399';this.style.color='#0a0e1a'"
+              onmouseout="this.style.background='#2a3a55';this.style.color='#e2e8f0'"
+              onmousedown="this.style.transform='scale(0.93)'"
+              onmouseup="this.style.transform='scale(1)'">
+              Botón A +1°C
+            </button>
+            <button onclick="tempBtnB()"
+              style="background:#2a3a55;border:none;border-radius:6px;padding:0.5rem 1.2rem;color:#e2e8f0;font-weight:900;font-size:0.85rem;cursor:pointer;flex:1;transition:all 0.15s;font-family:'Nunito',sans-serif;"
+              onmouseover="this.style.background='#ff6b6b';this.style.color='#0a0e1a'"
+              onmouseout="this.style.background='#2a3a55';this.style.color='#e2e8f0'"
+              onmousedown="this.style.transform='scale(0.93)'"
+              onmouseup="this.style.transform='scale(1)'">
+              Botón B -1°C
+            </button>
+          </div>
+        </div>
+
+        <!-- mensaje del condicional -->
+        <div style="font-size:0.95rem;font-weight:700;padding:0.5rem 1.2rem;border-radius:10px;transition:all 0.3s;border:1px solid transparent;" id="tempMsg">
+          Presiona A o B para comenzar
+        </div>
+
+        <!-- barra de temperatura visual -->
+        <div style="width:100%;max-width:300px;background:#111827;border-radius:100px;height:10px;overflow:hidden;border:1px solid #1e3a5f;">
+          <div id="tempBar" style="height:100%;width:50%;background:linear-gradient(90deg,#79c0ff,#f97316);border-radius:100px;transition:width 0.3s ease;"></div>
+        </div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted);">Rango: -20°C &nbsp;|&nbsp; umbral 25°C &nbsp;|&nbsp; 50°C</div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(167,139,250,0.35);">
+      <h3 style="color:var(--accent3);">💬 Reflexión – Temperatura</h3>
+      <ul style="padding-left:1.2rem;color:#94a3b8;line-height:2.2;font-size:0.95rem;margin-top:0.6rem;">
+        <li>🔁 ¿Por qué usamos <strong>"para siempre"</strong> y no <strong>"al iniciar"</strong>?</li>
+        <li>🌡️ ¿Qué cambiarías para que también avise cuando la temperatura es <strong>muy extrema</strong> (menor de 0°C o mayor de 35°C)?</li>
+        <li>🏭 ¿En qué situaciones de la vida real sería útil un sensor de temperatura así?</li>
+      </ul>
+    </div>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('radio')">Siguiente: Radio →</button>
+    </div>
+  </div>
+
+  <!-- RADIO TEORÍA -->
+  <div class="section" id="radio">
+    <div class="section-header">
+      <div class="section-icon icon-blue">📡</div>
+      <div>
+        <h2>Comunicación por Radio</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Conceptos y fundamentos teóricos</p>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>La <strong>BBC micro:bit</strong> puede comunicarse con otras micro:bit <strong>sin usar cables</strong>, utilizando una función llamada <strong>radio</strong>. Es como una pequeña emisora de radio en tu bolsillo.</p>
+    </div>
+
+    <!-- Características -->
+    <p style="font-weight:800;font-size:1rem;margin-bottom:0.8rem;color:var(--text);">⚡ Características técnicas</p>
+    <div class="feature-grid" style="margin-bottom:1.4rem;">
+      <div class="feature-card" onclick="openAMModal()" style="cursor:pointer;position:relative;" title="Haz clic para aprender más">
+        <div class="feat-icon">📻</div>
+        <div class="feat-name">Frecuencia AM</div>
+        <div class="feat-desc">Usa modulación de amplitud para transmitir señales entre placas</div>
+        <div style="position:absolute;top:8px;right:10px;font-size:0.65rem;color:var(--accent1);font-weight:700;font-family:'Space Mono',monospace;opacity:0.8;">🔍 clic</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">📏</div>
+        <div class="feat-name">~100 metros</div>
+        <div class="feat-desc">Alcance estimado en escenario ideal sin obstáculos</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🔢</div>
+        <div class="feat-name">Mismo grupo</div>
+        <div class="feat-desc">Ambas placas deben estar configuradas en el mismo canal (0–255)</div>
+      </div>
+    </div>
+
+    <!-- Diagrama modelo de comunicación -->
+    <p style="font-weight:800;font-size:1rem;margin-bottom:0.8rem;color:var(--text);">🗺️ Modelo de comunicación</p>
+    <div class="card" style="padding:1.8rem 1.2rem;">
+      <!-- Ruido (arriba) -->
+      <div style="text-align:center;margin-bottom:0.6rem;">
+        <span style="background:rgba(255,107,107,0.12);border:1px dashed #ff6b6b;border-radius:8px;padding:0.3rem 1.2rem;font-size:0.8rem;font-weight:700;color:#ff6b6b;font-family:'Space Mono',monospace;">⚠️ RUIDO</span>
+      </div>
+
+      <!-- Fila principal: Emisor → Canal → Receptor -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:0.6rem;flex-wrap:wrap;">
+
+        <!-- Emisor -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;min-width:90px;">
+          <div style="font-size:2.4rem;">🧑‍💻</div>
+          <div style="background:#1a3a2a;border:2px solid #34d399;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">📟</div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.72rem;font-weight:700;color:#34d399;text-align:center;">EMISOR</div>
+        </div>
+
+        <!-- Flecha derecha -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
+          <div style="width:40px;height:2px;background:linear-gradient(90deg,#34d399,#f97316);border-radius:2px;"></div>
+          <div style="font-size:0.62rem;color:var(--muted);font-family:'Space Mono',monospace;">envía</div>
+        </div>
+
+        <!-- Canal / Código / Mensaje -->
+        <div style="background:linear-gradient(135deg,#f97316,#ea580c);border-radius:50%;width:110px;height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(249,115,22,0.35);flex-shrink:0;">
+          <div style="font-family:'Space Mono',monospace;font-size:0.68rem;font-weight:900;color:white;text-align:center;line-height:1.6;">
+            CANAL<br>CÓDIGO<br>MENSAJE
+          </div>
+        </div>
+
+        <!-- Flecha derecha -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.2rem;">
+          <div style="width:40px;height:2px;background:linear-gradient(90deg,#f97316,#00e5ff);border-radius:2px;"></div>
+          <div style="font-size:0.62rem;color:var(--muted);font-family:'Space Mono',monospace;">recibe</div>
+        </div>
+
+        <!-- Receptor -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;min-width:90px;">
+          <div style="font-size:2.4rem;">🧑‍💻</div>
+          <div style="background:#1e2a4a;border:2px solid #00e5ff;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">📟</div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.72rem;font-weight:700;color:#00e5ff;text-align:center;">RECEPTOR</div>
+        </div>
+      </div>
+
+      <!-- Retroalimentación (abajo) -->
+      <div style="text-align:center;margin-top:0.8rem;">
+        <span style="background:rgba(0,229,255,0.08);border:1px dashed #00e5ff;border-radius:8px;padding:0.3rem 1.2rem;font-size:0.8rem;font-weight:700;color:#00e5ff;font-family:'Space Mono',monospace;">↩️ RETROALIMENTACIÓN</span>
+      </div>
+
+      <!-- Contexto (borde inferior) -->
+      <div style="text-align:center;margin-top:0.6rem;">
+        <span style="background:rgba(167,139,250,0.08);border:1px dashed #a78bfa;border-radius:8px;padding:0.25rem 1.5rem;font-size:0.75rem;font-weight:700;color:#a78bfa;font-family:'Space Mono',monospace;">CONTEXTO</span>
+      </div>
+
+      <!-- Leyenda -->
+      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:1.2rem;justify-content:center;">
+        <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;color:#34d399;font-weight:700;">📤 Emisor: envía el mensaje</div>
+        <div style="background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;color:#f97316;font-weight:700;">🟠 Canal: medio de transmisión (radio)</div>
+        <div style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;color:#00e5ff;font-weight:700;">📥 Receptor: recibe el mensaje</div>
+        <div style="background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;color:#ff6b6b;font-weight:700;">⚠️ Ruido: interferencias que distorsionan</div>
+        <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.3);border-radius:8px;padding:0.4rem 0.8rem;font-size:0.78rem;color:#a78bfa;font-weight:700;">↩️ Retroalimentación: respuesta del receptor</div>
+      </div>
+    </div>
+    <p style="font-weight:800;font-size:1rem;margin-bottom:0.8rem;color:var(--text);">📚 Glosario clave</p>
+    <div class="glossary-term"><div class="term">📤 Emisor</div><div class="def">Dispositivo que <strong>envía</strong> un mensaje. Inicia la comunicación.</div></div>
+    <div class="glossary-term"><div class="term">📥 Receptor</div><div class="def">Dispositivo que <strong>recibe</strong> el mensaje enviado por otro dispositivo.</div></div>
+    <div class="glossary-term"><div class="term">📡 Radio</div><div class="def">Forma de comunicación <strong>inalámbrica</strong> que permite intercambiar información entre dispositivos.</div></div>
+    <div class="glossary-term"><div class="term">🔢 Grupo</div><div class="def">Número de canal (0–255) que permite que varias micro:bit se comuniquen entre sí. <strong>Todos deben estar en el mismo grupo.</strong></div></div>
+
+    <!-- Animation demo -->
+    <div class="radio-demo">
+      <h3>📡 SIMULADOR DE COMUNICACIÓN POR RADIO</h3>
+      <div class="devices">
+        <div class="device" id="deviceA">
+          <div class="d-icon">📟</div>
+          <div class="d-label">micro:bit A</div>
+          <div class="d-status" id="statusA"></div>
+          <div id="msgOut" class="msg-bubble"></div>
+        </div>
+        <div class="signal-wave" id="signalWave">
+          <div class="wave-dot" id="w1"></div>
+          <div class="wave-dot" id="w2"></div>
+          <div class="wave-dot" id="w3"></div>
+          <div class="wave-dot" id="w4"></div>
+          <div class="wave-dot" id="w5"></div>
+        </div>
+        <div class="device" id="deviceB">
+          <div class="d-icon">📟</div>
+          <div class="d-label">micro:bit B</div>
+          <div class="d-status" id="statusB"></div>
+          <div id="msgIn" class="msg-bubble"></div>
+        </div>
+      </div>
+      <div>
+        <button class="send-btn" id="sendRadioBtn" onclick="simulateRadio()">📤 Presionar Botón A — Enviar "Hola"</button>
+      </div>
+      <p style="color:var(--muted);font-size:0.8rem;margin-top:0.8rem;">Ambas micro:bit están en el <strong style="color:var(--accent1)">Grupo 1</strong></p>
+    </div>
+
+    <div class="card">
+      <h3>💡 Analogía con la radio FM</h3>
+      <p>Imagina que quieres escuchar una emisora de radio. Debes sintonizar la misma <strong>frecuencia</strong> que ella. Con la micro:bit pasa igual: todos los dispositivos deben estar en el mismo <strong>grupo (canal)</strong> para poder comunicarse. Si no están en el mismo grupo, ¡no se escuchan!</p>
+    </div>
+
+    <div class="card">
+      <h3>🤔 Preguntas para reflexionar</h3>
+      <ul style="padding-left:1.2rem;color:#94a3b8;line-height:2.2;font-size:0.95rem;">
+        <li>¿Qué dispositivo sería el emisor en una conversación entre dos micro:bit?</li>
+        <li>¿Cuál sería el receptor?</li>
+        <li>¿Puede un dispositivo ser emisor <em>y</em> receptor al mismo tiempo?</li>
+        <li>¿Por qué es necesario configurar un grupo de radio?</li>
+        <li>¿Qué pasaría si dos grupos diferentes usan el mismo número de canal?</li>
+      </ul>
+    </div>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('practica-radio')">Siguiente: Práctica Radio →</button>
+    </div>
+  </div>
+
+  <!-- RADIO PRÁCTICA -->
+  <div class="section" id="practica-radio">
+    <div class="section-header">
+      <div class="section-icon icon-green">🛠️</div>
+      <div>
+        <h2>Práctica – Radio</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Ejercicio Ping / Pong en el simulador MakeCode</p>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>⚠️ <strong>Importante antes de empezar:</strong> Como no tenemos micro:bit físicas, usaremos el <strong>simulador de MakeCode</strong>. Cuando el código tiene radio, MakeCode aparece automáticamente con <strong>dos micro:bit simuladas</strong> en la misma pantalla. No necesitas abrir dos proyectos.</p>
+    </div>
+
+    <div class="card" style="border-color:rgba(52,211,153,0.4);">
+      <h3 style="color:var(--accent4);">🛠️ Ejercicio – "Ping / Pong" por Radio</h3>
+      <div class="highlight" style="margin-top:0.8rem;">
+        <p><strong>📖 Reto:</strong> Vas a escribir <strong>un solo programa</strong> que tenga tanto el código de envío como el de recepción. El simulador mostrará dos micro:bit: cuando presiones el botón A de la primera, la segunda recibirá el mensaje y mostrará <strong>"Pong"</strong>.</p>
+      </div>
+    </div>
+
+    <!-- Cómo funciona el simulador -->
+    <div class="card">
+      <h3>🖥️ ¿Cómo funciona el simulador con radio?</h3>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content"><strong>Abre MakeCode</strong><span>Ve a <a href="https://makecode.microbit.org/" target="_blank" style="color:var(--accent1);">makecode.microbit.org</a> y crea un proyecto nuevo.</span></div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content"><strong>Escribe el código de radio</strong><span>En cuanto agregues cualquier bloque de radio, el simulador mostrará automáticamente una segunda micro:bit.</span></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content"><strong>Presiona el botón A en el simulador</strong><span>Haz clic en el botón A de la primera micro:bit simulada y observa qué aparece en la segunda.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- El código completo en un solo proyecto -->
+    <div class="card">
+      <h3>🧩 El código completo — un solo proyecto</h3>
+      <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:1rem;">Estos <strong>tres bloques</strong> van juntos en el mismo proyecto. El simulador se encarga de mostrar cómo se comunican las dos micro:bit:</p>
+
+      <div style="background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:1.2rem;">
+
+        <!-- Bloque 1: al iniciar -->
+        <div style="background:#1e3a5f;border:2px solid #00e5ff;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <span style="color:#00e5ff;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🟦 al iniciar</span>
+          <div style="margin-top:0.5rem;padding-left:1rem;border-left:3px solid #00e5ff;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;">
+              <span style="color:#ff7b72;">radio</span>.<span style="color:#79c0ff;">setGroup</span>(<span style="color:#79c0ff;">1</span>)
+              <div style="color:#64748b;font-size:0.68rem;margin-top:0.2rem;">// Configura el canal. Ambas micro:bit usan el mismo grupo automáticamente.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque 2: botón A → enviar -->
+        <div style="background:#1a3a2a;border:2px solid #34d399;border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.8rem;">
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
+            <span style="color:#34d399;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">🔘 cuando se presione el botón A</span>
+            <span style="background:rgba(52,211,153,0.15);border:1px solid #34d399;border-radius:100px;padding:0.1rem 0.6rem;font-size:0.65rem;color:#34d399;font-weight:700;">EMISOR</span>
+          </div>
+          <div style="padding-left:1rem;border-left:3px solid #34d399;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;">
+              <span style="color:#ff7b72;">radio</span>.<span style="color:#79c0ff;">sendString</span>(<span style="color:#a5d6ff;">"Ping"</span>)
+              <div style="color:#64748b;font-size:0.68rem;margin-top:0.2rem;">// La micro:bit 1 envía el mensaje "Ping" por radio.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque 3: al recibir → mostrar -->
+        <div style="background:#1a2a3a;border:2px solid #a78bfa;border-radius:10px;padding:0.8rem 1rem;">
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
+            <span style="color:#a78bfa;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;">📡 al recibir cadena por radio</span>
+            <span style="background:rgba(167,139,250,0.15);border:1px solid #a78bfa;border-radius:100px;padding:0.1rem 0.6rem;font-size:0.65rem;color:#a78bfa;font-weight:700;">RECEPTOR</span>
+          </div>
+          <div style="padding-left:1rem;border-left:3px solid #a78bfa;">
+            <div style="background:#1a2235;border-radius:8px;padding:0.5rem 0.8rem;font-family:'Space Mono',monospace;font-size:0.76rem;color:#e2e8f0;">
+              <span style="color:#ff7b72;">basic</span>.<span style="color:#79c0ff;">showString</span>(<span style="color:#a5d6ff;">"Pong"</span>)
+              <div style="color:#64748b;font-size:0.68rem;margin-top:0.2rem;">// La micro:bit 2 recibe el mensaje y muestra "Pong" en su pantalla LED.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:0.8rem;">💡 <strong>¿Por qué funciona con un solo proyecto?</strong> Porque en el simulador ambas micro:bit corren el mismo código. La primera actúa como emisora (presionas A), la segunda actúa como receptora (escucha el radio).</p>
+    </div>
+
+    <!-- Checklist -->
+    <div class="card" style="border-color:rgba(52,211,153,0.3);">
+      <h3 style="color:var(--accent4);">✅ Lista de verificación</h3>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step"><div class="step-num" style="background:linear-gradient(135deg,#34d399,#00e5ff);">1</div><div class="step-content"><strong>Abre MakeCode y crea un proyecto nuevo</strong><span>makecode.microbit.org → Nuevo proyecto</span></div></div>
+        <div class="step"><div class="step-num" style="background:linear-gradient(135deg,#34d399,#00e5ff);">2</div><div class="step-content"><strong>Agrega radio.setGroup(1) en "al iniciar"</strong><span>Busca el bloque en la categoría Radio de MakeCode.</span></div></div>
+        <div class="step"><div class="step-num" style="background:linear-gradient(135deg,#34d399,#00e5ff);">3</div><div class="step-content"><strong>Agrega el bloque "al presionar botón A"</strong><span>Dentro pon radio.sendString("Ping").</span></div></div>
+        <div class="step"><div class="step-num" style="background:linear-gradient(135deg,#34d399,#00e5ff);">4</div><div class="step-content"><strong>Agrega el bloque "al recibir cadena por radio"</strong><span>Dentro pon basic.showString("Pong").</span></div></div>
+        <div class="step"><div class="step-num" style="background:linear-gradient(135deg,#34d399,#00e5ff);">5</div><div class="step-content"><strong>Observa el simulador</strong><span>Aparecerán dos micro:bit. Presiona A en la primera y verás "Pong" en la segunda.</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Reto extra</h3>
+      <p style="color:#94a3b8;font-size:0.95rem;line-height:1.7;">¿Cómo harías para que cuando la micro:bit 2 reciba "Ping", <strong>responda enviando "Pong" de vuelta</strong> a la micro:bit 1? ¿Qué bloque adicional necesitarías dentro del bloque "al recibir cadena por radio"?</p>
+    </div>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('quiz')">Siguiente: Quiz →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="section" id="quiz">
+    <div class="section-header">
+      <div class="section-icon icon-red">❓</div>
+      <div>
+        <h2>Quiz de comprensión</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Demuestra lo que aprendiste</p>
+      </div>
+    </div>
+
+    <div class="score-display">Puntaje: <span id="scoreDisplay">0</span> / 5</div>
+
+    <!-- Q1 -->
+    <div class="question-box">
+      <div class="q-text">1. ¿Cuál es la función principal de un <strong>condicional</strong> en un programa?</div>
+      <div class="options">
+        <button class="option" onclick="answer(this, false, 'q1', '❌ No exactamente. Repetir acciones es la función de los <em>ciclos</em>.')">Repetir una acción varias veces</button>
+        <button class="option" onclick="answer(this, true, 'q1', '✅ ¡Correcto! El condicional evalúa si algo es verdadero o falso y decide qué hacer.')">Tomar decisiones según una condición</button>
+        <button class="option" onclick="answer(this, false, 'q1', '❌ No. Almacenar datos es la función de las <em>variables</em>.')">Almacenar datos del usuario</button>
+        <button class="option" onclick="answer(this, false, 'q1', '❌ Enviar mensajes es lo que hace la <em>radio</em> en la micro:bit.')">Enviar mensajes por radio</button>
+      </div>
+      <div class="feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question-box">
+      <div class="q-text">2. En el ejercicio de temperatura, si el sensor lee <strong>18°C</strong>, ¿qué mostrará la micro:bit?</div>
+      <div class="options">
+        <button class="option" onclick="answer(this, false, 'q2', '❌ El ícono de sol se muestra cuando la temperatura es mayor o igual a 25°C.')">☀️ Ícono de sol</button>
+        <button class="option" onclick="answer(this, true, 'q2', '✅ ¡Correcto! 18 < 25, entonces entra al SiNo y muestra el ícono de frío ❄️.')">❄️ Ícono de frío</button>
+        <button class="option" onclick="answer(this, false, 'q2', '❌ Siempre hay una respuesta: o calor o frío. No puede no mostrar nada.')">Nada, porque no hay condición</button>
+        <button class="option" onclick="answer(this, false, 'q2', '❌ 18 no es igual a 25, por eso no entra al primer bloque.')">☀️ Sol, porque 18 está cerca de 25</button>
+      </div>
+      <div class="feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question-box">
+      <div class="q-text">3. Para que dos micro:bit se comuniquen por radio, ¿qué deben tener en común?</div>
+      <div class="options">
+        <button class="option" onclick="answer(this, false, 'q3', '❌ No necesitan el mismo color, solo el mismo grupo de radio.')">El mismo color</button>
+        <button class="option" onclick="answer(this, false, 'q3', '❌ No es necesario un cable para la comunicación por radio.')">Un cable que las conecte</button>
+        <button class="option" onclick="answer(this, true, 'q3', '✅ ¡Exacto! Deben estar en el mismo grupo (canal) de radio.')">El mismo grupo de radio</button>
+        <button class="option" onclick="answer(this, false, 'q3', '❌ Pueden comunicarse desde distintas posiciones.')">Estar en la misma posición</button>
+      </div>
+      <div class="feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question-box">
+      <div class="q-text">4. En la comunicación por radio, ¿cómo se llama el dispositivo que <strong>envía</strong> el mensaje?</div>
+      <div class="options">
+        <button class="option" onclick="answer(this, true, 'q4', '✅ ¡Correcto! El emisor es quien inicia y envía la comunicación.')">Emisor</button>
+        <button class="option" onclick="answer(this, false, 'q4', '❌ El receptor recibe el mensaje, no lo envía.')">Receptor</button>
+        <button class="option" onclick="answer(this, false, 'q4', '❌ El canal es el grupo de comunicación, no un dispositivo.')">Canal</button>
+        <button class="option" onclick="answer(this, false, 'q4', '❌ El servidor es un concepto de redes, no de radio micro:bit.')">Servidor</button>
+      </div>
+      <div class="feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="question-box">
+      <div class="q-text">5. En el ejercicio Ping/Pong, la micro:bit A envía "Ping" y la micro:bit B recibe y muestra "Pong". ¿Cuál instrucción del receptor escucha los mensajes entrantes?</div>
+      <div class="options">
+        <button class="option" onclick="answer(this, false, 'q5', '❌ radio.sendString envía mensajes, no los recibe.')">radio.sendString("Ping")</button>
+        <button class="option" onclick="answer(this, false, 'q5', '❌ radio.setGroup configura el canal, no escucha mensajes.')">radio.setGroup(7)</button>
+        <button class="option" onclick="answer(this, true, 'q5', '✅ ¡Correcto! radio.onReceivedString se activa automáticamente cada vez que llega un mensaje.')">radio.onReceivedString()</button>
+        <button class="option" onclick="answer(this, false, 'q5', '❌ basic.showString muestra texto en la pantalla, pero no escucha la radio.')">basic.showString("Pong")</button>
+      </div>
+      <div class="feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="badge-container">
+      <div class="badge" id="finalBadge">🏆</div>
+    </div>
+    <p id="finalMsg" style="text-align:center;font-weight:800;display:none;color:var(--accent4);font-size:1.1rem;"></p>
+
+    <div style="text-align:center; margin-top:1.5rem;">
+      <button class="send-btn" onclick="showSection('cierre')">Siguiente: Cierre →</button>
+    </div>
+  </div>
+
+  <!-- CIERRE -->
+  <div class="section" id="cierre">
+    <div class="section-header">
+      <div class="section-icon icon-green">✅</div>
+      <div>
+        <h2>Cierre y Reflexión</h2>
+        <p style="color:var(--muted);font-size:0.9rem;">Autoevaluación y discusión</p>
+      </div>
+    </div>
+
+    <p style="font-weight:800;font-size:1rem;margin-bottom:1rem;color:var(--text);">📊 Autoevaluación personal</p>
+
+    <div class="eval-question">
+      <div class="eq-text">¿Pude utilizar la función radio para enviar mensajes entre dos micro:bit?</div>
+      <div class="eval-options">
+        <button class="eval-opt" onclick="selectEval(this)">✅ Sí</button>
+        <button class="eval-opt" onclick="selectEval(this)">⚡ Parcialmente</button>
+        <button class="eval-opt" onclick="selectEval(this)">🔄 Aún no</button>
+      </div>
+    </div>
+
+    <div class="eval-question">
+      <div class="eq-text">¿Pude usar condicionales para controlar el programa (semáforo y temperatura)?</div>
+      <div class="eval-options">
+        <button class="eval-opt" onclick="selectEval(this)">✅ Sí</button>
+        <button class="eval-opt" onclick="selectEval(this)">⚡ Parcialmente</button>
+        <button class="eval-opt" onclick="selectEval(this)">❌ No</button>
+      </div>
+    </div>
+
+    <div class="eval-question">
+      <div class="eq-text">¿Entendí la diferencia entre emisor y receptor?</div>
+      <div class="eval-options">
+        <button class="eval-opt" onclick="selectEval(this)">✅ Claro</button>
+        <button class="eval-opt" onclick="selectEval(this)">⚡ Más o menos</button>
+        <button class="eval-opt" onclick="selectEval(this)">❌ Necesito repasar</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1.5rem;">
+      <h3>💬 Discusión grupal</h3>
+      <ul style="padding-left:1.2rem;color:#94a3b8;line-height:2.5;font-size:0.95rem;margin-top:0.5rem;">
+        <li>📱 ¿Para qué podría servir la comunicación entre dispositivos?</li>
+        <li>🌍 ¿Dónde se usa esto en la vida real?</li>
+        <li>📶 ¿Qué pasaría si muchos dispositivos enviaran mensajes al mismo tiempo?</li>
+      </ul>
+    </div>
+
+    <div class="highlight">
+      <p><strong>🌐 Conexiones con el mundo real:</strong> La comunicación entre dispositivos sin cables se usa en los teléfonos (Bluetooth), en los sistemas de alarmas del hogar, en los sensores de una fábrica inteligente (IoT), en los drones que se sincronizan, y en los hospitales donde los equipos médicos intercambian datos constantemente.</p>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <h3>🔗 RECURSO PARA PRACTICAR</h3>
+      <p style="color:#94a3b8;margin:0.5rem 0 1rem;">Abre el simulador oficial en tu navegador</p>
+      <a href="https://makecode.microbit.org/" target="_blank" style="display:inline-block;background:linear-gradient(135deg,var(--accent1),var(--accent3));color:var(--bg);padding:0.7rem 2rem;border-radius:10px;font-weight:900;font-size:0.95rem;text-decoration:none;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+        🚀 Abrir Microsoft MakeCode
+      </a>
+    </div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h3>📌 Lo que aprendimos hoy</h3>
+      <div class="steps" style="margin-top:0.8rem;">
+        <div class="step"><div class="step-num">✓</div><div class="step-content"><strong>Ejercicio 4 – Temperatura</strong><span>Usamos el sensor de la micro:bit con Si/SiNo para mostrar frío o calor según la lectura.</span></div></div>
+        <div class="step"><div class="step-num">✓</div><div class="step-content"><strong>Condicionales Si/SiNo vs. múltiples Si</strong><span>Cuando hay solo dos caminos usamos Si/SiNo. Cuando hay más casos usamos condicionales separados.</span></div></div>
+        <div class="step"><div class="step-num">✓</div><div class="step-content"><strong>Comunicación por Radio – Conceptos</strong><span>Emisor, receptor y grupo son los conceptos clave. Sin el mismo grupo no hay comunicación.</span></div></div>
+        <div class="step"><div class="step-num">✓</div><div class="step-content"><strong>Ejercicio Ping/Pong por Radio</strong><span>Primer programa de radio: micro:bit A envía "Ping" al presionar A, micro:bit B responde con "Pong".</span></div></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // Toggle answer visibility
+  function toggleAnswer(stepEl) {
+    const answer = stepEl.querySelector('.q-answer');
+    const num = stepEl.querySelector('.step-num');
+    if(answer.style.display === 'none') {
+      answer.style.display = 'block';
+      answer.style.animation = 'fadeDown 0.3s ease';
+      num.style.background = 'linear-gradient(135deg, var(--accent4), var(--accent1))';
+    } else {
+      answer.style.display = 'none';
+      num.style.background = '';
+    }
+  }
+
+  function updateProgress() {
+    const sections = ['intro','microbit','condicionales','radio','practica-radio','quiz','cierre'];
+    const active = document.querySelector('.section.active')?.id;
+    const idx = sections.indexOf(active);
+    document.getElementById('progressBar').style.width = ((idx+1)/sections.length*100) + '%';
+  }
+
+  // Section navigation
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const pills = document.querySelectorAll('.nav-pill');
+    const map = {intro:0, microbit:1, condicionales:2, radio:3, 'practica-radio':4, quiz:5, cierre:6};
+    pills[map[id]].classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+    updateProgress();
+  }
+
+  // LED faces
+  const happyFace = [
+    0,1,0,1,0,
+    0,1,0,1,0,
+    0,0,0,0,0,
+    1,0,0,0,1,
+    0,1,1,1,0
+  ];
+  const sadFace = [
+    0,1,0,1,0,
+    0,1,0,1,0,
+    0,0,0,0,0,
+    0,1,1,1,0,
+    1,0,0,0,1
+  ];
+
+  function showFace(type) {
+    const pattern = type === 'happy' ? happyFace : sadFace;
+    const colorClass = type === 'happy' ? 'green' : '';
+    for(let i = 0; i < 25; i++) {
+      const led = document.getElementById('l'+i);
+      led.className = 'led';
+      if(pattern[i]) {
+        led.classList.add('on');
+        if(colorClass) led.classList.add(colorClass);
+      }
+    }
+  }
+
+  // Random number demo
+  function randomDemo() {
+    const n = Math.floor(Math.random() * 10) + 1;
+    const numEl = document.getElementById('randomNum');
+    const faceEl = document.getElementById('randomFace');
+    const explainEl = document.getElementById('randomExplain');
+    numEl.style.opacity = '0';
+    setTimeout(() => {
+      numEl.textContent = n;
+      numEl.style.opacity = '1';
+      numEl.style.transition = 'opacity 0.3s';
+      if(n > 5) {
+        faceEl.textContent = '😊';
+        numEl.style.color = 'var(--accent4)';
+        explainEl.textContent = n + ' > 5 → ¡Cara feliz!';
+      } else {
+        faceEl.textContent = '😢';
+        numEl.style.color = 'var(--accent2)';
+        explainEl.textContent = n + ' ≤ 5 → Cara triste.';
+      }
+    }, 100);
+  }
+
+  // Radio simulation
+  function simulateRadio() {
+    const btn = document.getElementById('sendRadioBtn');
+    btn.disabled = true;
+    const devA = document.getElementById('deviceA');
+    const devB = document.getElementById('deviceB');
+    const statusA = document.getElementById('statusA');
+    const statusB = document.getElementById('statusB');
+    const msgOut = document.getElementById('msgOut');
+    const msgIn = document.getElementById('msgIn');
+    const dots = document.querySelectorAll('.wave-dot');
+
+    // Reset
+    devA.className = 'device'; devB.className = 'device';
+    msgOut.classList.remove('show'); msgIn.classList.remove('show');
+    statusA.textContent = ''; statusB.textContent = '';
+    dots.forEach(d => d.classList.remove('active'));
+
+    setTimeout(() => {
+      devA.classList.add('sending');
+      statusA.textContent = '📤 Enviando...';
+      msgOut.textContent = '"Hola"';
+      msgOut.classList.add('show');
+    }, 100);
+
+    setTimeout(() => {
+      dots.forEach(d => d.classList.add('active'));
+    }, 600);
+
+    setTimeout(() => {
+      devB.classList.add('receiving');
+      statusB.textContent = '📥 Recibido!';
+      msgIn.textContent = '"Hola"';
+      msgIn.classList.add('show');
+    }, 1800);
+
+    setTimeout(() => {
+      dots.forEach(d => d.classList.remove('active'));
+      btn.disabled = false;
+    }, 3000);
+  }
+
+  // Quiz
+  let score = 0;
+  const answered = {};
+
+  function answer(btn, correct, qId, msg) {
+    if(answered[qId]) return;
+    answered[qId] = true;
+
+    const opts = btn.parentElement.querySelectorAll('.option');
+    opts.forEach(o => o.disabled = true);
+
+    const fb = document.getElementById('fb-' + qId);
+    fb.classList.add('show');
+
+    if(correct) {
+      btn.classList.add('correct');
+      fb.classList.add('ok');
+      score++;
+      document.getElementById('scoreDisplay').textContent = score;
+    } else {
+      btn.classList.add('wrong');
+      fb.classList.add('err');
+      // Highlight correct
+      opts.forEach(o => {
+        if(o.onclick.toString().includes('true')) o.classList.add('correct');
+      });
+    }
+    fb.innerHTML = msg;
+
+    // Check if all answered
+    if(Object.keys(answered).length === 5) {
+      setTimeout(() => {
+        const badge = document.getElementById('finalBadge');
+        const finalMsg = document.getElementById('finalMsg');
+        badge.classList.add('show');
+        finalMsg.style.display = 'block';
+        if(score >= 4) {
+          badge.textContent = '🏆';
+          finalMsg.textContent = '¡Excelente! Dominaste los conceptos de hoy. ' + score + '/5';
+        } else if(score >= 2) {
+          badge.textContent = '💡';
+          finalMsg.textContent = '¡Buen intento! Repasa los temas y vuelve a intentarlo. ' + score + '/5';
+          badge.style.background = 'linear-gradient(135deg, var(--accent3), var(--accent4))';
+        } else {
+          badge.textContent = '📚';
+          finalMsg.textContent = 'Sigue estudiando, ¡puedes mejorar! ' + score + '/5';
+          badge.style.background = 'linear-gradient(135deg, var(--accent2), var(--accent3))';
+        }
+      }, 500);
+    }
+  }
+
+  // Self eval
+  function selectEval(btn) {
+    const group = btn.parentElement.querySelectorAll('.eval-opt');
+    group.forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  updateProgress();
+
+  // Traffic light simulator
+  function setTrafficLight(color) {
+    var red    = document.getElementById('tlRed');
+    var yellow = document.getElementById('tlYellow');
+    var green  = document.getElementById('tlGreen');
+    var msg    = document.getElementById('juanitoMsg');
+    var icon   = document.getElementById('juanitoIcon');
+    red.style.background = '#3a1a1a'; red.style.border = '2px solid #5a2a2a'; red.style.boxShadow = 'none';
+    yellow.style.background = '#3a3a1a'; yellow.style.border = '2px solid #5a5a2a'; yellow.style.boxShadow = 'none';
+    green.style.background = '#1a3a1a'; green.style.border = '2px solid #2a5a2a'; green.style.boxShadow = 'none';
+    if (color === 'verde') {
+      green.style.background = '#22c55e'; green.style.border = '2px solid #16a34a'; green.style.boxShadow = '0 0 20px rgba(34,197,94,0.7)';
+      msg.textContent = '✅ ¡Puedes cruzar, Juanito!'; msg.style.color = '#34d399'; msg.style.borderColor = '#34d399'; msg.style.background = 'rgba(52,211,153,0.08)';
+      icon.textContent = '🚶‍♂️💨';
+    } else if (color === 'amarillo') {
+      yellow.style.background = '#eab308'; yellow.style.border = '2px solid #ca8a04'; yellow.style.boxShadow = '0 0 20px rgba(234,179,8,0.7)';
+      msg.textContent = '⚠️ Precaución: espera, el semáforo está cambiando.'; msg.style.color = '#fbbf24'; msg.style.borderColor = '#fbbf24'; msg.style.background = 'rgba(251,191,36,0.08)';
+      icon.textContent = '🧍⏳';
+    } else {
+      red.style.background = '#ef4444'; red.style.border = '2px solid #dc2626'; red.style.boxShadow = '0 0 20px rgba(239,68,68,0.7)';
+      msg.textContent = '🛑 ¡Detente! El semáforo está en rojo.'; msg.style.color = '#ff6b6b'; msg.style.borderColor = '#ff6b6b'; msg.style.background = 'rgba(255,107,107,0.08)';
+      icon.textContent = '🧍🛑';
+    }
+  }
+
+  // Font size control
+  let fontSize = 100;
+  function changeFontSize(delta) {
+    fontSize = Math.min(140, Math.max(70, fontSize + delta));
+    document.documentElement.style.fontSize = fontSize + '%';
+    document.getElementById('fontSizeLabel').textContent = fontSize + '%';
+  }
+
+  // Temperature simulator – Botón A sube, Botón B baja
+  let tempCurrent = 0;
+
+  function renderTemp() {
+    const iconEl  = document.getElementById('tempIcon');
+    const valueEl = document.getElementById('tempValue');
+    const msgEl   = document.getElementById('tempMsg');
+    const barEl   = document.getElementById('tempBar');
+
+    // Mostrar número en pantalla
+    valueEl.textContent = tempCurrent + '°C';
+
+    // Condicional: ≥ 25 → calor, sino → frío
+    if (tempCurrent >= 25) {
+      iconEl.textContent      = '☀️';
+      valueEl.style.color     = '#f97316';
+      msgEl.textContent       = 'temp ≥ 25  →  ¡Hace calor! La micro:bit muestra ☀️';
+      msgEl.style.color       = '#f97316';
+      msgEl.style.borderColor = '#f97316';
+      msgEl.style.background  = 'rgba(249,115,22,0.08)';
+    } else {
+      iconEl.textContent      = '🥶';
+      valueEl.style.color     = '#79c0ff';
+      msgEl.textContent       = 'temp < 25  →  ¡Hace frío! La micro:bit muestra ❄️';
+      msgEl.style.color       = '#79c0ff';
+      msgEl.style.borderColor = '#79c0ff';
+      msgEl.style.background  = 'rgba(121,192,255,0.08)';
+    }
+
+    // Barra visual: rango -20 a 50 → 0% a 100%
+    const pct = Math.min(100, Math.max(0, ((tempCurrent + 20) / 70) * 100));
+    barEl.style.width = pct + '%';
+  }
+
+  function tempBtnA() {
+    tempCurrent += 1;
+    renderTemp();
+  }
+
+  function tempBtnB() {
+    tempCurrent -= 1;
+    renderTemp();
+  }
+
+  // Inicializar
+  renderTemp();
+</script>
+
+<div style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:200;display:flex;align-items:center;gap:0.4rem;background:#1a2235;border:1px solid #1e3a5f;border-radius:100px;padding:0.4rem 0.7rem;box-shadow:0 4px 20px rgba(0,0,0,0.4);">
+  <button onclick="changeFontSize(-10)" style="background:none;border:none;color:#94a3b8;font-size:1rem;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.2s;" onmouseover="this.style.background='rgba(0,229,255,0.1)';this.style.color='#00e5ff'" onmouseout="this.style.background='none';this.style.color='#94a3b8'">A−</button>
+  <span id="fontSizeLabel" style="font-family:'Space Mono',monospace;font-size:0.7rem;color:#64748b;min-width:34px;text-align:center;">100%</span>
+  <button onclick="changeFontSize(10)" style="background:none;border:none;color:#94a3b8;font-size:1rem;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.2s;" onmouseover="this.style.background='rgba(0,229,255,0.1)';this.style.color='#00e5ff'" onmouseout="this.style.background='none';this.style.color='#94a3b8'">A+</button>
+</div>
+<!-- ═══════════════════════════════════════ -->
+<!-- MODAL – Frecuencia AM                 -->
+<!-- ═══════════════════════════════════════ -->
+<div id="amModal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:#111827;border:1px solid #1e3a5f;border-radius:20px;max-width:560px;width:100%;padding:1.8rem 1.5rem;position:relative;max-height:90vh;overflow-y:auto;animation:sectionIn 0.3s ease forwards;">
+
+    <!-- Cerrar -->
+    <button onclick="closeAMModal()" style="position:absolute;top:1rem;right:1rem;background:rgba(255,107,107,0.15);border:1px solid rgba(255,107,107,0.3);color:#ff6b6b;border-radius:50%;width:32px;height:32px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+
+    <!-- Título -->
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1.2rem;">
+      <div style="background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.3);border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📻</div>
+      <div>
+        <div style="font-weight:900;font-size:1.1rem;color:var(--text);">¿Qué es Frecuencia AM?</div>
+        <div style="font-size:0.8rem;color:var(--muted);">Modulación de Amplitud — explicación sencilla</div>
+      </div>
+    </div>
+
+    <!-- Explicación -->
+    <div style="background:#1a2235;border-left:3px solid #00e5ff;border-radius:0 12px 12px 0;padding:1rem 1.2rem;margin-bottom:1.2rem;">
+      <p style="color:#94a3b8;font-size:0.92rem;line-height:1.75;">
+        Imagina que hablas más <strong style="color:var(--text);">fuerte o más suave</strong> para transmitir un mensaje. Eso es exactamente lo que hace AM: cambia la <strong style="color:var(--accent1);">altura (amplitud)</strong> de la onda de radio para codificar la información. Cuando la onda es <strong style="color:var(--accent4);">alta</strong> representa un dato; cuando es <strong style="color:var(--accent3);">baja</strong>, representa otro.
+      </p>
+    </div>
+
+    <div style="background:#1a2235;border-left:3px solid #a78bfa;border-radius:0 12px 12px 0;padding:1rem 1.2rem;margin-bottom:1.4rem;">
+      <p style="color:#94a3b8;font-size:0.92rem;line-height:1.75;">
+        En la micro:bit, la radio usa esta técnica para enviar los mensajes entre placas. Tú no ves la onda, pero por debajo así es como viaja la información por el aire.
+      </p>
+    </div>
+
+    <!-- Simulación -->
+    <div style="font-weight:800;font-size:0.9rem;color:var(--text);margin-bottom:0.8rem;">🎛️ Simulación interactiva</div>
+
+    <div style="background:#0d1117;border:1px solid #21262d;border-radius:14px;padding:1.2rem;">
+      <div style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--muted);margin-bottom:0.6rem;">Onda AM — la altura cambia para codificar el mensaje</div>
+
+      <!-- Canvas de la onda -->
+      <canvas id="amCanvas" width="480" height="120" style="width:100%;border-radius:8px;display:block;"></canvas>
+
+      <!-- Controles -->
+      <div style="display:flex;flex-wrap:wrap;gap:0.8rem;margin-top:1rem;align-items:center;justify-content:center;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.3rem;">
+          <label style="font-size:0.72rem;color:var(--muted);font-family:'Space Mono',monospace;">Amplitud del mensaje</label>
+          <input type="range" id="amAmplitude" min="10" max="50" value="30"
+            oninput="drawAMWave()"
+            style="width:130px;accent-color:var(--accent1);">
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.3rem;">
+          <label style="font-size:0.72rem;color:var(--muted);font-family:'Space Mono',monospace;">Velocidad de onda</label>
+          <input type="range" id="amFreq" min="1" max="5" value="2"
+            oninput="drawAMWave()"
+            style="width:130px;accent-color:var(--accent3);">
+        </div>
+      </div>
+
+      <!-- Leyenda -->
+      <div style="display:flex;gap:1rem;margin-top:0.8rem;justify-content:center;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#34d399;font-weight:700;">
+          <div style="width:20px;height:3px;background:#34d399;border-radius:2px;"></div> Onda portadora
+        </div>
+        <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#f97316;font-weight:700;">
+          <div style="width:20px;height:3px;background:#f97316;border-radius:2px;"></div> Señal AM (modulada)
+        </div>
+      </div>
+    </div>
+
+    <!-- Dato curioso -->
+    <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.25);border-radius:12px;padding:0.9rem 1rem;margin-top:1.2rem;">
+      <p style="font-size:0.82rem;color:#a78bfa;font-weight:700;">💡 Dato curioso</p>
+      <p style="font-size:0.82rem;color:#94a3b8;margin-top:0.3rem;line-height:1.6;">Las radios AM de tu ciudad usan exactamente el mismo principio. La diferencia es que la micro:bit lo usa a muy corta distancia (~100 m) y para enviar datos digitales, no audio.</p>
+    </div>
+
+    <button onclick="closeAMModal()" style="width:100%;margin-top:1.2rem;background:linear-gradient(135deg,var(--accent1),var(--accent3));border:none;border-radius:10px;padding:0.7rem;color:var(--bg);font-weight:900;font-size:0.9rem;cursor:pointer;">¡Entendido! →</button>
+  </div>
+</div>
+
+<script>
+  // ── AM Modal ──────────────────────────────────
+  function openAMModal() {
+    const modal = document.getElementById('amModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    setTimeout(drawAMWave, 80);
+  }
+
+  function closeAMModal() {
+    document.getElementById('amModal').style.display = 'none';
+    document.body.style.overflow = '';
+    if (amAnimId) { cancelAnimationFrame(amAnimId); amAnimId = null; }
+  }
+
+  // Close on backdrop click
+  document.getElementById('amModal').addEventListener('click', function(e) {
+    if (e.target === this) closeAMModal();
+  });
+
+  let amAnimId = null;
+  let amPhase  = 0;
+
+  function drawAMWave() {
+    if (amAnimId) cancelAnimationFrame(amAnimId);
+
+    const canvas = document.getElementById('amCanvas');
+    if (!canvas) return;
+    const ctx    = canvas.getContext('2d');
+    const W      = canvas.width;
+    const H      = canvas.height;
+    const cy     = H / 2;
+
+    const ampVal  = parseInt(document.getElementById('amAmplitude').value);
+    const freqVal = parseInt(document.getElementById('amFreq').value);
+
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let y = 0; y <= H; y += 20) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // Center line
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Carrier wave (green) — fixed amplitude, fast
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        const y = cy - 22 * Math.sin((x / W) * Math.PI * 2 * 8 + amPhase * 3);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // AM wave (orange) — amplitude modulated
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        const modEnv = ampVal * Math.abs(Math.sin((x / W) * Math.PI * freqVal));
+        const y = cy - modEnv * Math.sin((x / W) * Math.PI * 2 * 10 + amPhase);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Envelope lines (dashed orange)
+      ctx.strokeStyle = 'rgba(249,115,22,0.3)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        const env = ampVal * Math.abs(Math.sin((x / W) * Math.PI * freqVal));
+        x === 0 ? ctx.moveTo(x, cy - env) : ctx.lineTo(x, cy - env);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        const env = ampVal * Math.abs(Math.sin((x / W) * Math.PI * freqVal));
+        x === 0 ? ctx.moveTo(x, cy + env) : ctx.lineTo(x, cy + env);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      amPhase += 0.04;
+      amAnimId = requestAnimationFrame(frame);
+    }
+
+    frame();
+  }
+</script>
+</body>
+</html>
